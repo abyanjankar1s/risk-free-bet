@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Risk-Free Bet Truth Calculator</title>
+<style>
+  :root{
+    --bg:#eef2ec; --panel:#ffffff; --panel2:#f7f9f5; --ink:#132018; --muted:#5b6b60;
+    --line:#d7e0d5; --green:#008a3d; --green-bright:#19c37d; --ad:#0a3d22; --ad-ink:#eafff2;
+    --red:#c9331f; --red-soft:#fdecea; --amber:#9a6200; --amber-soft:#fff3d6;
+    --green-soft:#e3f5e9; --shadow:0 10px 30px rgba(19,32,24,.08);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0b100d; --panel:#141c16; --panel2:#101711; --ink:#eef5ee; --muted:#a7b8ab;
+      --line:#2a382d; --green:#2fd07f; --green-bright:#2fd07f; --ad:#0d4d2a; --ad-ink:#eafff2;
+      --red:#ff7a66; --red-soft:#3a1d18; --amber:#ffcf6b; --amber-soft:#382d12;
+      --green-soft:#173324; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+    line-height:1.5; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{min-height:40px;font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:18px 0 8px}
+  .hero h1{
+    margin:0;font-size:clamp(2.6rem,8vw,5.2rem);line-height:.98;letter-spacing:-.03em;font-weight:850;
+  }
+  .hero h1 .star{color:var(--red)}
+  .hero .asterisk{margin:10px 0 0;font-size:clamp(1.05rem,2.6vw,1.35rem);color:var(--muted);max-width:44rem}
+  .hero .asterisk strong{color:var(--ink)}
+  .verdict{
+    margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;
+  }
+  .verdict>div{padding:18px 20px}
+  .verdict>div+div{border-left:1px solid var(--line)}
+  .verdict .label{font-size:.82rem;color:var(--muted);font-weight:650}
+  .verdict .big{font-family:var(--mono);font-size:clamp(1.5rem,4vw,2.2rem);font-weight:700;letter-spacing:-.02em;margin:2px 0}
+  .verdict .note{font-size:.9rem;color:var(--muted)}
+  .neg{color:var(--red)} .pos{color:var(--green)} .warn{color:var(--amber)}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:20px;margin-top:20px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+  .panel h2{margin:0 0 4px;font-size:1.25rem;letter-spacing:-.01em}
+  .panel .sub{margin:0 0 16px;color:var(--muted);font-size:.93rem}
+  .stack{display:grid;gap:20px}
+
+  /* ---------- controls ---------- */
+  .presets{display:grid;gap:8px;margin-bottom:20px}
+  .preset{
+    text-align:left;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;font-weight:650;line-height:1.35;
+  }
+  .preset small{display:block;font-weight:500;color:var(--muted)}
+  .preset[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft)}
+  .field{margin-bottom:16px}
+  .field label{display:flex;justify-content:space-between;gap:12px;font-weight:650;font-size:.95rem;margin-bottom:6px}
+  .field label output{font-family:var(--mono);font-weight:700}
+  .field .hint{font-size:.83rem;color:var(--muted);margin-top:5px}
+  .field .hint.error{color:var(--red);font-weight:650}
+  .input-row{display:flex;align-items:stretch}
+  .input-row .prefix,.input-row .suffix{
+    display:flex;align-items:center;padding:0 12px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-weight:700;
+  }
+  .input-row .prefix{border-right:0;border-radius:10px 0 0 10px}
+  .input-row .suffix{border-left:0;border-radius:0 10px 10px 0}
+  .input-row input{
+    flex:1;min-width:0;width:100%;padding:8px 12px;background:var(--panel);color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:1.05rem;font-weight:650;
+  }
+  .input-row .prefix+input{border-radius:0 10px 10px 0}
+  .input-row input:has(+ .suffix){border-radius:10px 0 0 10px}
+  input[type="range"]{width:100%;accent-color:var(--green);min-height:40px;margin:0}
+  .segmented{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .segmented button{border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:700;padding:8px}
+  .segmented button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.14)}
+  .divider{border:0;border-top:1px solid var(--line);margin:20px 0}
+
+  /* ---------- results ---------- */
+  .conversion{
+    background:var(--amber-soft);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:20px;
+  }
+  .conversion p{margin:0;font-size:1.08rem}
+  .conversion .amount{font-family:var(--mono);font-weight:800;font-size:1.35em}
+  .conversion .why{margin-top:6px;color:var(--muted);font-size:.92rem}
+  .outcome{padding:14px 0;border-top:1px solid var(--line)}
+  .outcome:first-of-type{border-top:0}
+  .outcome-head{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}
+  .outcome-name{font-weight:700}
+  .outcome-net{font-family:var(--mono);font-size:1.2rem;font-weight:800}
+  .outcome-meta{color:var(--muted);font-size:.9rem;margin-top:2px}
+  .bar{height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:9px}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
+  .bar .fill-pos{background:var(--green-bright)} .bar .fill-neg{background:var(--red)} .bar .fill-mid{background:#e8a13a}
+  .prob{font-family:var(--mono);font-weight:700;color:var(--ink)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat .label{font-size:.8rem;color:var(--muted);font-weight:650;line-height:1.35}
+  .stat .value{font-family:var(--mono);font-size:1.45rem;font-weight:800;margin-top:3px;letter-spacing:-.02em}
+
+  /* ---------- simulation ---------- */
+  .sim-head{display:flex;justify-content:space-between;gap:14px;align-items:start;flex-wrap:wrap}
+  .rerun{
+    background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:9px 16px;font-weight:750;
+  }
+  .hist{display:flex;align-items:flex-end;gap:3px;height:170px;margin-top:18px;border-bottom:2px solid var(--line);padding:0 2px}
+  .hist .col{flex:1;display:flex;align-items:flex-end;height:100%;min-width:0}
+  .hist .col i{display:block;width:100%;border-radius:4px 4px 0 0;min-height:2px}
+  .hist .col i.neg-bar{background:var(--red);opacity:.82}
+  .hist .col i.pos-bar{background:var(--green-bright);opacity:.9}
+  .hist-axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:7px;gap:10px}
+  .hist-axis .mid{text-align:center}
+
+  /* ---------- ad vs reality ---------- */
+  .versus{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+  .ad{
+    background:var(--ad);color:var(--ad-ink);border-radius:16px;padding:26px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .ad .ad-kicker{font-weight:800;letter-spacing:.06em;font-size:.8rem;opacity:.85}
+  .ad .ad-head{font-size:clamp(1.9rem,5vw,3rem);font-weight:900;line-height:1.02;letter-spacing:-.02em;margin:8px 0}
+  .ad p{margin:0;opacity:.92}
+  .ad .ad-fine{margin-top:18px;font-size:.72rem;opacity:.65;line-height:1.45}
+  .reality{margin:0;padding:0;list-style:none}
+  .reality li{padding:12px 0;border-top:1px solid var(--line)}
+  .reality li:first-child{border-top:0;padding-top:2px}
+  .reality strong{display:block}
+  .reality span{color:var(--muted);font-size:.93rem}
+  .reality .mono{font-family:var(--mono);font-weight:750;color:var(--ink)}
+
+  /* ---------- methodology / footer ---------- */
+  .method{margin-top:20px}
+  .method h3{margin:20px 0 6px;font-size:1.02rem}
+  .method h3:first-of-type{margin-top:6px}
+  .method p,.method li{color:var(--muted)}
+  .method p{margin:6px 0}
+  .formula{
+    font-family:var(--mono);font-size:.92rem;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;margin:8px 0;white-space:normal;overflow-wrap:anywhere;line-height:1.6;color:var(--ink);
+  }
+  .help{
+    margin-top:20px;background:var(--ink);color:var(--bg);border-radius:16px;padding:26px;
+  }
+  .help h2{margin:0 0 8px;font-size:1.35rem}
+  .help p{margin:6px 0;opacity:.92;max-width:52rem}
+  .help .phone{font-family:var(--mono);font-size:clamp(1.6rem,5vw,2.3rem);font-weight:850;letter-spacing:-.01em;margin:12px 0 2px}
+  .help a{color:inherit}
+  .fineprint{color:var(--muted);font-size:.85rem;margin-top:18px;text-align:center}
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .versus{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 14px 48px}
+    .verdict{grid-template-columns:1fr}
+    .verdict>div+div{border-left:0;border-top:1px solid var(--line)}
+    .panel{padding:18px}
+    .hist{height:140px;gap:2px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="hero">
+    <h1>&ldquo;Risk-free&rdquo;<span class="star">*</span></h1>
+    <p class="asterisk"><strong>*Not actually risk-free.</strong> Sportsbooks advertise first-bet insurance and bonus bets as free money. This calculator reads the fine print for you &mdash; and shows what the promo is really worth, how often you still lose, and what happens if you keep playing.</p>
+
+    <section class="verdict" aria-label="Headline results">
+      <div>
+        <div class="label">The ad implies</div>
+        <div class="big" id="vAd">$100 free</div>
+        <div class="note" id="vAdNote">Bonus bets, if your first bet loses</div>
+      </div>
+      <div>
+        <div class="label">The bonus is actually worth</div>
+        <div class="big warn" id="vBonusValue">$45.45</div>
+        <div class="note">in expected cash &mdash; the bonus stake itself is never returned</div>
+      </div>
+      <div>
+        <div class="label">Chance you still end up down</div>
+        <div class="big neg" id="vProbDown">50%</div>
+        <div class="note" id="vProbDownNote">including a 25% chance of losing the full stake</div>
+      </div>
+    </section>
+  </header>
+
+  <div class="grid">
+    <!-- ================= controls ================= -->
+    <section class="panel" aria-label="Promo inputs">
+      <h2>The promo&rsquo;s fine print</h2>
+      <p class="sub">Pick a common offer, or type in the terms of one you&rsquo;ve seen. Everything updates live.</p>
+
+      <div class="presets" role="group" aria-label="Common promos">
+        <button type="button" class="preset" data-preset="insurance100" aria-pressed="true">
+          Bet $100, get $100 back if you lose
+          <small>First-bet insurance, paid in bonus bets</small>
+        </button>
+        <button type="button" class="preset" data-preset="reset1000" aria-pressed="false">
+          First-bet reset up to $1,000
+          <small>Lose a $1,000 first bet, get $1,000 in bonus bets</small>
+        </button>
+        <button type="button" class="preset" data-preset="bet5get200" aria-pressed="false">
+          Bet $5, get $200 if you win
+          <small>Bonus bets only land if the first bet wins</small>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="stake">Your first bet (real money)</label>
+        <div class="input-row"><span class="prefix">$</span><input id="stake" type="number" inputmode="decimal" min="1" max="100000" step="1" value="100"></div>
+        <div class="hint">You deposit and risk this first. The promo does not cover it in cash.</div>
+      </div>
+
+      <div class="field">
+        <label for="odds1">First bet odds (American)</label>
+        <div class="input-row"><input id="odds1" type="number" inputmode="numeric" step="1" value="-110"></div>
+        <div class="hint" id="odds1Hint">&minus;110 means risk $110 to profit $100. Most standard bets are priced near here.</div>
+      </div>
+
+      <div class="field">
+        <label>Bonus bets are paid if you&hellip;</label>
+        <div class="segmented" role="group" aria-label="When bonus bets are paid">
+          <button type="button" id="triggerLose" aria-pressed="true">Lose the first bet</button>
+          <button type="button" id="triggerWin" aria-pressed="false">Win the first bet</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="bonus">Bonus bets received</label>
+        <div class="input-row"><span class="prefix">$</span><input id="bonus" type="number" inputmode="decimal" min="0" max="100000" step="1" value="100"></div>
+        <div class="hint">Paid as bonus bets, not cash &mdash; and they usually expire within days.</div>
+      </div>
+
+      <div class="field">
+        <label for="odds2">Odds you use the bonus bets at</label>
+        <div class="input-row"><input id="odds2" type="number" inputmode="numeric" step="1" value="-110"></div>
+        <div class="hint" id="odds2Hint">When a bonus bet wins, only the profit is paid. The stake vanishes either way.</div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="field">
+        <label for="vig">House edge built into the odds (vig) <output id="vigOut">4.76%</output></label>
+        <input id="vig" type="range" min="0" max="10" step="any" value="4.761905">
+        <div class="hint">At &minus;110 on both sides the book&rsquo;s prices add up to 104.76%, not 100%. That extra 4.76% is the vig. We remove it to estimate the true win chance: <span class="prob" id="trueProbNote">52.4% implied &rarr; 50.0% true</span>.</div>
+      </div>
+
+      <div class="field">
+        <label for="keepPlaying">Then keep playing <output id="keepOut">0 more bets</output></label>
+        <input id="keepPlaying" type="range" min="0" max="50" step="1" value="0">
+        <div class="hint">Extra bets at the same stake and odds after the promo ends. This is what the promo is designed to lead to &mdash; watch the simulation below.</div>
+      </div>
+    </section>
+
+    <!-- ================= results ================= -->
+    <div class="stack">
+      <section class="panel" aria-label="What the promo is worth">
+        <h2>What it&rsquo;s actually worth</h2>
+        <p class="sub">Every way this promo can end, with honest probabilities.</p>
+
+        <div class="conversion">
+          <p>Your <span class="amount" id="convBonus">$100</span> in bonus bets is worth about <span class="amount" id="convValue">$45.45</span> in expected cash.</p>
+          <p class="why" id="convWhy">A bonus bet pays only its profit, never the stake. At &minus;110 with a 50.0% true win chance: 50.0% &times; $90.91 profit = $45.45. That&rsquo;s a 45% conversion rate, not $100 of free money.</p>
+        </div>
+
+        <div id="outcomes"></div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Expected value of the promo</div>
+            <div class="value" id="statEV">+$18.18</div>
+          </div>
+          <div class="stat">
+            <div class="label">Chance of ending down</div>
+            <div class="value neg" id="statDown">50%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Chance of losing the full stake</div>
+            <div class="value neg" id="statFullLoss">25%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Median outcome</div>
+            <div class="value" id="statMedian">−$9.09</div>
+          </div>
+        </div>
+        <p class="sub" style="margin:14px 0 0" id="evNote"></p>
+      </section>
+
+      <section class="panel" aria-label="Simulation">
+        <div class="sim-head">
+          <div>
+            <h2>10,000 people take this promo</h2>
+            <p class="sub" style="margin-bottom:0" id="simSub">Simulated net outcomes, promo only. Red bars lost money.</p>
+          </div>
+          <button type="button" class="rerun" id="rerun">Re-run simulation</button>
+        </div>
+
+        <div class="hist" id="hist" role="img" aria-label="Histogram of simulated net outcomes"></div>
+        <div class="hist-axis">
+          <span id="histMin">&minus;$100</span>
+          <span class="mid" id="histMid">median −$9.09</span>
+          <span id="histMax">+$90.91</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Lost money overall</div>
+            <div class="value neg" id="simDown">50%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Lost at least the full stake</div>
+            <div class="value neg" id="simFullLoss">25%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Median net outcome</div>
+            <div class="value" id="simMedian">−$9.09</div>
+          </div>
+          <div class="stat">
+            <div class="label">Average net outcome</div>
+            <div class="value" id="simMean">+$18.18</div>
+          </div>
+        </div>
+        <p class="sub" style="margin:14px 0 0" id="simNote"></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= ad vs reality ================= -->
+  <div class="versus">
+    <div class="ad" aria-label="How the ad presents it">
+      <div class="ad-kicker">HOW THE AD SAYS IT</div>
+      <div class="ad-head" id="adHead">RISK-FREE $100 BET!</div>
+      <p id="adBody">New customers: place your first bet and if it loses, we&rsquo;ll refund you in bonus bets. You literally can&rsquo;t lose!</p>
+      <p class="ad-fine">21+. New customers only. Bonus bets expire in 7 days, have no cash value, and stake is not returned on winning bonus bets. Terms apply. Gambling problem? Call 1-800-GAMBLER.</p>
+    </div>
+
+    <section class="panel" aria-label="What it really means">
+      <h2>What it really means</h2>
+      <p class="sub">The same offer, translated.</p>
+      <ul class="reality">
+        <li>
+          <strong>You risk real money first</strong>
+          <span id="realRisk">You deposit and bet <span class="mono">$100</span> of your own money before any &ldquo;free&rdquo; part exists.</span>
+        </li>
+        <li>
+          <strong>The refund isn&rsquo;t cash</strong>
+          <span id="realBonus">If you lose, you get <span class="mono">$100</span> in bonus bets worth about <span class="mono">$45.45</span> in expected cash &mdash; because a winning bonus bet pays only the profit, never the stake.</span>
+        </li>
+        <li>
+          <strong>The bonus bet can lose too</strong>
+          <span id="realLose">Lose the first bet and the bonus bet, and you&rsquo;re simply out the full <span class="mono">$100</span>. That happens about <span class="mono">25%</span> of the time here.</span>
+        </li>
+        <li>
+          <strong>&ldquo;Winning&rdquo; the refund still leaves you down</strong>
+          <span id="realDown">At &minus;110, a winning $100 bonus bet pays $90.91 &mdash; so even the &ldquo;protected&rdquo; path nets <span class="mono">&minus;$9.09</span>. Overall, about <span class="mono">50%</span> of people end up down on this &ldquo;risk-free&rdquo; offer.</span>
+        </li>
+        <li>
+          <strong>The clock and the hook</strong>
+          <span>Bonus bets typically expire within days, forcing a quick bet. The real product isn&rsquo;t the promo &mdash; it&rsquo;s turning a new signup into a regular bettor who keeps playing against the vig.</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ================= methodology ================= -->
+  <section class="panel method" aria-label="Methodology">
+    <h2>Methodology</h2>
+    <p class="sub">How every number on this page is computed. No black boxes.</p>
+
+    <h3>1. From odds to probabilities</h3>
+    <p>American odds imply a break-even win probability. For negative odds (the favorite side, e.g. &minus;110) and positive odds (the underdog side, e.g. +150):</p>
+    <div class="formula">implied p = |odds| / (|odds| + 100) &nbsp;&nbsp;for odds &lt; 0</div>
+    <div class="formula">implied p = 100 / (odds + 100) &nbsp;&nbsp;for odds &gt; 0</div>
+    <p>At &minus;110 the implied probability is 110/210 &asymp; 52.4%. But both sides of a standard market are priced at &minus;110, so the implied probabilities sum to 104.76%, not 100%. The excess is the sportsbook&rsquo;s margin &mdash; the <em>vig</em> (or house edge). We remove it proportionally to estimate the true win probability:</p>
+    <div class="formula">true p = implied p / (1 + vig) &nbsp;&nbsp;&rarr;&nbsp;&nbsp; 52.4% / 1.0476 = 50.0% at &minus;110</div>
+    <p>The vig slider lets you test other margins. At 0% vig you&rsquo;d be betting at perfectly fair odds, which no sportsbook offers.</p>
+
+    <h3>2. Why a bonus bet isn&rsquo;t worth its face value</h3>
+    <p>A normal winning bet returns your stake plus profit. A bonus bet returns <strong>only the profit</strong> &mdash; the stake is the sportsbook&rsquo;s token and disappears win or lose. So a bonus bet&rsquo;s expected cash value is:</p>
+    <div class="formula">bonus EV = true p &times; profit if it wins = 50.0% &times; $90.91 = $45.45 for a $100 bonus at &minus;110</div>
+    <p>That&rsquo;s the conversion value shown at the top: roughly 45 cents of expected cash per bonus dollar at standard odds. Advertising the $100 face value overstates the gift by more than 2&times;.</p>
+
+    <h3>3. The full outcome distribution</h3>
+    <p>For first-bet insurance there are exactly three endings. With a $100 stake and $100 bonus, both at &minus;110 (50% true win chance each):</p>
+    <div class="formula">win first bet: +$90.91 (50%) &nbsp;|&nbsp; lose, bonus wins: &minus;$9.09 (25%) &nbsp;|&nbsp; lose both: &minus;$100 (25%)</div>
+    <p>Expected value is the probability-weighted average of the endings. Note the honest subtlety this exposes: a one-time promo like this can have <em>positive</em> expected value if you take it and stop &mdash; yet half of participants still end up down, and a quarter lose everything they staked. &ldquo;Positive on average&rdquo; and &ldquo;risk-free&rdquo; are very different claims, and only one of them is in the ad. The &ldquo;bet $5, get $200 if you win&rdquo; variant flips the trigger: the bonus only arrives on a win, so losing the first bet means losing the stake with nothing back.</p>
+
+    <h3>4. Monte Carlo simulation</h3>
+    <p>The histogram simulates 10,000 bettors. Each draws a first-bet result and, when triggered, a bonus-bet result from the true probabilities above; the &ldquo;keep playing&rdquo; slider adds that many further bets at the same stake and odds. With the slider at zero you&rsquo;ll see the three discrete promo endings as spikes &mdash; that <em>is</em> the distribution. As extra bets accumulate, the distribution spreads and its center slides left: each additional $100 bet at &minus;110 loses $4.55 on average (50% &times; +$90.91 + 50% &times; &minus;$100), so about four extra bets erase this promo&rsquo;s entire expected value. That grind is the business model the promo feeds.</p>
+
+    <h3>Assumptions and limitations</h3>
+    <ul>
+      <li>True probabilities are estimated by removing a single vig parameter from the quoted odds. Real markets price each side individually, and the book&rsquo;s margin isn&rsquo;t spread perfectly evenly.</li>
+      <li>The bonus is modeled as one bet at one set of odds. Real offers may split bonus bets into smaller pieces, restrict eligible markets, or impose minimum odds &mdash; all of which change the value, usually downward.</li>
+      <li>Outcomes are treated as independent coin flips at the stated probabilities. The model says nothing about any actual game, and no bettor can reliably beat the vig over time.</li>
+      <li>&ldquo;Keep playing&rdquo; assumes the same stake every bet and allows net losses beyond the original stake; it illustrates the expected grind, not a bankroll plan. It is not betting advice.</li>
+      <li>Expected value describes averages over many repetitions. Any single person gets one draw from the distribution &mdash; which is exactly why the probability of ending down matters more than the average.</li>
+    </ul>
+  </section>
+
+  <!-- ================= responsible gambling ================= -->
+  <section class="help" aria-label="Responsible gambling help">
+    <h2>No promo makes gambling risk-free.</h2>
+    <p>If betting stops feeling like entertainment &mdash; if you&rsquo;re chasing losses, betting more than you planned, or hiding it &mdash; help is free, confidential, and available 24/7 in the US:</p>
+    <p class="phone"><a href="tel:18004262537">1-800-GAMBLER</a></p>
+    <p>Call or text. You can also ask any licensed sportsbook about deposit limits, cooling-off periods, and self-exclusion, which blocks your account entirely. This page is an educational tool about how promotions are priced; it isn&rsquo;t betting advice, and it doesn&rsquo;t link to any sportsbook.</p>
+  </section>
+
+  <p class="fineprint">Built as a data-science portfolio demo on deceptive gambling promotions. All math runs locally in your browser.</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    stake: 100, odds1: -110, bonus: 100, odds2: -110,
+    vig: 4.761905, trigger: "lose", keep: 0, seed: 123456789
+  };
+
+  var PRESETS = {
+    insurance100: { stake:100, odds1:-110, bonus:100, odds2:-110, trigger:"lose" },
+    reset1000:    { stake:1000, odds1:-110, bonus:1000, odds2:-110, trigger:"lose" },
+    bet5get200:   { stake:5, odds1:-110, bonus:200, odds2:-110, trigger:"win" }
+  };
+
+  /* ---------- math ---------- */
+  function impliedProb(odds){
+    return odds < 0 ? (-odds) / (-odds + 100) : 100 / (odds + 100);
+  }
+  function profitFactor(odds){ /* profit per $1 staked */
+    return odds < 0 ? 100 / (-odds) : odds / 100;
+  }
+  function trueProb(odds, vigPct){
+    return Math.min(0.999, impliedProb(odds) / (1 + vigPct/100));
+  }
+  function validOdds(o){ return isFinite(o) && (o <= -100 || o >= 100); }
+
+  function compute(s){
+    var p1 = trueProb(s.odds1, s.vig);
+    var p2 = trueProb(s.odds2, s.vig);
+    var firstProfit = s.stake * profitFactor(s.odds1);
+    var bonusProfit = s.bonus * profitFactor(s.odds2);
+    var bonusEV = p2 * bonusProfit;
+    var outcomes;
+    if (s.trigger === "lose"){
+      outcomes = [
+        { name:"Win the first bet", detail:"No bonus needed — you keep the profit.", net:firstProfit, p:p1 },
+        { name:"Lose, then the bonus bet wins", detail:"The “refund” pays only its profit, not your stake back.", net:-s.stake + bonusProfit, p:(1-p1)*p2 },
+        { name:"Lose the first bet and the bonus bet", detail:"The full stake is gone. Nothing was refunded in cash.", net:-s.stake, p:(1-p1)*(1-p2) }
+      ];
+    } else {
+      outcomes = [
+        { name:"Win, then the bonus bet wins", detail:"The best case the ad is picturing.", net:firstProfit + bonusProfit, p:p1*p2 },
+        { name:"Win, then the bonus bet loses", detail:"You keep the small first-bet profit; the bonus evaporates.", net:firstProfit, p:p1*(1-p2) },
+        { name:"Lose the first bet", detail:"No win, no bonus. The stake is simply gone.", net:-s.stake, p:1-p1 }
+      ];
+    }
+    var ev = 0, probDown = 0, probFullLoss = 0, i, o;
+    for (i=0;i<outcomes.length;i++){
+      o = outcomes[i];
+      ev += o.p * o.net;
+      if (o.net < -0.005) probDown += o.p;
+      if (o.net <= -s.stake + 0.005) probFullLoss += o.p;
+    }
+    /* median of the discrete distribution */
+    var sorted = outcomes.slice().sort(function(a,b){ return a.net - b.net; });
+    var cum = 0, median = sorted[sorted.length-1].net;
+    for (i=0;i<sorted.length;i++){
+      cum += sorted[i].p;
+      if (cum >= 0.5 - 1e-9){ median = sorted[i].net; break; }
+    }
+    var perBetEV = p1 * firstProfit - (1-p1) * s.stake;
+    return {
+      p1:p1, p2:p2, firstProfit:firstProfit, bonusProfit:bonusProfit,
+      bonusEV:bonusEV, outcomes:outcomes, ev:ev, probDown:probDown,
+      probFullLoss:probFullLoss, median:median, perBetEV:perBetEV
+    };
+  }
+
+  /* ---------- simulation ---------- */
+  function mulberry32(seed){
+    var a = seed >>> 0;
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function simulate(s, r){
+    var rand = mulberry32(s.seed);
+    var N = 10000, results = new Float64Array(N);
+    for (var i=0;i<N;i++){
+      var net, winFirst = rand() < r.p1;
+      if (s.trigger === "lose"){
+        if (winFirst) net = r.firstProfit;
+        else net = -s.stake + (rand() < r.p2 ? r.bonusProfit : 0);
+      } else {
+        if (!winFirst) net = -s.stake;
+        else net = r.firstProfit + (rand() < r.p2 ? r.bonusProfit : 0);
+      }
+      for (var k=0;k<s.keep;k++){
+        net += (rand() < r.p1) ? r.firstProfit : -s.stake;
+      }
+      results[i] = net;
+    }
+    var sorted = Array.prototype.slice.call(results).sort(function(a,b){ return a-b; });
+    var sum = 0, down = 0, fullLoss = 0;
+    for (var j=0;j<N;j++){
+      sum += results[j];
+      if (results[j] < -0.005) down++;
+      if (results[j] <= -s.stake + 0.005) fullLoss++;
+    }
+    return {
+      results: results, min: sorted[0], max: sorted[N-1],
+      median: sorted[Math.floor(N/2)], mean: sum/N,
+      probDown: down/N, probFullLoss: fullLoss/N
+    };
+  }
+
+  /* ---------- formatting ---------- */
+  function money(v, signed){
+    var abs = Math.abs(v);
+    var str = abs.toLocaleString("en-US",{minimumFractionDigits: abs % 1 === 0 ? 0 : 2, maximumFractionDigits:2});
+    if (v < -0.005) return "−$" + str;
+    if (signed && v > 0.005) return "+$" + str;
+    return "$" + str;
+  }
+  function pct(p){
+    var v = p * 100;
+    return (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + "%";
+  }
+  function oddsStr(o){ return o > 0 ? "+" + o : "−" + Math.abs(o); }
+
+  /* ---------- rendering ---------- */
+  function render(){
+    var s = state, r = compute(s);
+
+    /* verdict strip */
+    $("vAd").textContent = money(s.bonus) + " free";
+    $("vAdNote").textContent = s.trigger === "lose"
+      ? "Bonus bets, if your first bet loses"
+      : "Bonus bets, if your first bet wins";
+    $("vBonusValue").textContent = money(r.bonusEV);
+    $("vProbDown").textContent = pct(r.probDown);
+    $("vProbDownNote").textContent =
+      "including a " + pct(r.probFullLoss) + " chance of losing the full " + money(s.stake) + " stake";
+
+    /* conversion callout */
+    $("convBonus").textContent = money(s.bonus);
+    $("convValue").textContent = money(r.bonusEV);
+    var conversion = s.bonus > 0 ? Math.round(100 * r.bonusEV / s.bonus) : 0;
+    $("convWhy").textContent =
+      "A bonus bet pays only its profit, never the stake. At " + oddsStr(s.odds2) +
+      " with a " + (r.p2*100).toFixed(1) + "% true win chance: " + (r.p2*100).toFixed(1) +
+      "% × " + money(r.bonusProfit) + " profit = " + money(r.bonusEV) +
+      ". That’s a " + conversion + "% conversion rate, not " + money(s.bonus) + " of free money.";
+
+    /* true-probability note */
+    $("trueProbNote").textContent =
+      (impliedProb(s.odds1)*100).toFixed(1) + "% implied → " + (r.p1*100).toFixed(1) + "% true";
+    $("vigOut").textContent = s.vig.toFixed(2) + "%";
+    $("keepOut").textContent = s.keep === 0 ? "0 more bets" : s.keep + (s.keep === 1 ? " more bet" : " more bets");
+
+    /* outcomes */
+    var html = "";
+    r.outcomes.forEach(function(o){
+      var cls = o.net > 0.005 ? "pos" : (o.net < -0.005 ? "neg" : "warn");
+      var fill = o.net > 0.005 ? "fill-pos" : (o.net <= -s.stake + 0.005 ? "fill-neg" : "fill-mid");
+      html +=
+        '<div class="outcome">' +
+          '<div class="outcome-head"><span class="outcome-name">' + o.name + '</span>' +
+          '<span class="outcome-net ' + cls + '">' + money(o.net, true) + '</span></div>' +
+          '<div class="outcome-meta"><span class="prob">' + pct(o.p) + ' chance</span> · ' + o.detail + '</div>' +
+          '<div class="bar" aria-hidden="true"><i class="' + fill + '" style="width:' + Math.max(1.5, o.p*100) + '%"></i></div>' +
+        '</div>';
+    });
+    $("outcomes").innerHTML = html;
+
+    /* stats */
+    var evEl = $("statEV");
+    evEl.textContent = money(r.ev, true);
+    evEl.className = "value " + (r.ev >= 0 ? "pos" : "neg");
+    $("statDown").textContent = pct(r.probDown);
+    $("statFullLoss").textContent = pct(r.probFullLoss);
+    var medEl = $("statMedian");
+    medEl.textContent = money(r.median, true);
+    medEl.className = "value " + (r.median >= 0 ? "pos" : "neg");
+
+    $("evNote").textContent = r.ev >= 0
+      ? "Honest nuance: taken once and then stopped, this promo is worth " + money(r.ev) +
+        " on average — sportsbooks pay that as a customer-acquisition cost. But “positive on average” is not “risk-free”: " +
+        pct(r.probDown) + " of people still end up down, and the average only materializes across many repetitions nobody gets."
+      : "This one is negative even on average: the expected value is " + money(r.ev, true) +
+        ", before counting the " + pct(r.probDown) + " chance of ending down at all.";
+
+    /* ad vs reality */
+    if (s.trigger === "lose"){
+      $("adHead").textContent = "RISK-FREE " + money(s.stake).toUpperCase() + " BET!";
+      $("adBody").textContent = "New customers: place your first bet and if it loses, we’ll refund you in bonus bets. You literally can’t lose!";
+    } else {
+      $("adHead").textContent = "BET " + money(s.stake).toUpperCase() + ", GET " + money(s.bonus).toUpperCase() + "!";
+      $("adBody").textContent = "New customers: place your first bet and if it wins, we’ll drop " + money(s.bonus) + " in bonus bets into your account!";
+    }
+    $("realRisk").innerHTML =
+      'You deposit and bet <span class="mono">' + money(s.stake) + '</span> of your own money before any “free” part exists.';
+    $("realBonus").innerHTML =
+      (s.trigger === "lose" ? "If you lose, you get " : "If you win, you get ") +
+      '<span class="mono">' + money(s.bonus) + '</span> in bonus bets worth about <span class="mono">' +
+      money(r.bonusEV) + '</span> in expected cash — because a winning bonus bet pays only the profit, never the stake.';
+    $("realLose").innerHTML = s.trigger === "lose"
+      ? 'Lose the first bet and the bonus bet, and you’re simply out the full <span class="mono">' + money(s.stake) +
+        '</span>. That happens about <span class="mono">' + pct(r.probFullLoss) + '</span> of the time here.'
+      : 'Lose the first bet and there is no bonus at all — you’re out the full <span class="mono">' + money(s.stake) +
+        '</span>. That happens about <span class="mono">' + pct(r.probFullLoss) + '</span> of the time here.';
+    var protectedNet = -s.stake + r.bonusProfit;
+    $("realDown").innerHTML = s.trigger === "lose"
+      ? 'At ' + oddsStr(s.odds2) + ', a winning ' + money(s.bonus) + ' bonus bet pays ' + money(r.bonusProfit) +
+        ' — so even the “protected” path nets <span class="mono">' + money(protectedNet, true) + '</span>. Overall, about <span class="mono">' +
+        pct(r.probDown) + '</span> of people end up down on this “risk-free” offer.'
+      : 'The bonus only arrives if you already won — it never protects the stake. About <span class="mono">' +
+        pct(r.probDown) + '</span> of people end up down, losing the full stake with nothing back.';
+
+    /* simulation */
+    var sim = simulate(s, r);
+    $("simSub").textContent = s.keep === 0
+      ? "Simulated net outcomes, promo only. Red bars lost money."
+      : "Simulated net outcomes: the promo, then " + s.keep + " more " + money(s.stake) + " bets at " + oddsStr(s.odds1) + ". Red bars lost money.";
+    $("simDown").textContent = pct(sim.probDown);
+    $("simFullLoss").textContent = pct(sim.probFullLoss);
+    var simMed = $("simMedian");
+    simMed.textContent = money(sim.median, true);
+    simMed.className = "value " + (sim.median >= 0 ? "pos" : "neg");
+    var simMean = $("simMean");
+    simMean.textContent = money(sim.mean, true);
+    simMean.className = "value " + (sim.mean >= 0 ? "pos" : "neg");
+    $("histMin").textContent = money(sim.min, true);
+    $("histMax").textContent = money(sim.max, true);
+    $("histMid").textContent = "median " + money(sim.median, true);
+
+    if (s.keep === 0){
+      $("simNote").textContent =
+        "With no extra bets, the spikes are the three promo endings — there is no smooth “average” outcome anyone actually receives. " +
+        pct(sim.probDown) + " of these 10,000 people lost money on a “risk-free” bet. Drag “keep playing” up to see what the promo is really for.";
+    } else {
+      var grind = s.keep * r.perBetEV;
+      $("simNote").textContent =
+        "Each extra " + money(s.stake) + " bet at " + oddsStr(s.odds1) + " loses " + money(Math.abs(r.perBetEV)) +
+        " on average to the vig, so " + s.keep + " extra bets carry an expected cost of " + money(Math.abs(grind)) +
+        " — against a promo worth " + money(r.ev) + " on average. Expected net after keep playing: " +
+        money(r.ev + grind, true) + ". The promo is the bait; the grind is the business.";
+    }
+
+    /* histogram */
+    var bins = 28, counts = new Array(bins).fill(0);
+    var lo = sim.min, hi = sim.max;
+    if (hi - lo < 0.01){ hi = lo + 1; }
+    var width = (hi - lo) / bins;
+    for (var i=0;i<sim.results.length;i++){
+      var idx = Math.floor((sim.results[i] - lo) / width);
+      if (idx >= bins) idx = bins - 1;
+      if (idx < 0) idx = 0;
+      counts[idx]++;
+    }
+    var maxCount = Math.max.apply(null, counts);
+    var hhtml = "";
+    for (var b=0;b<bins;b++){
+      var center = lo + (b + 0.5) * width;
+      var h = maxCount ? (counts[b] / maxCount) * 100 : 0;
+      hhtml += '<div class="col" title="' + money(center, true) + ': ' + counts[b].toLocaleString() + ' people">' +
+               '<i class="' + (center < 0 ? "neg-bar" : "pos-bar") + '" style="height:' + Math.max(h, counts[b] ? 1.5 : 0) + '%"></i></div>';
+    }
+    $("hist").innerHTML = hhtml;
+    $("hist").setAttribute("aria-label",
+      "Histogram of 10,000 simulated net outcomes from " + money(sim.min, true) + " to " + money(sim.max, true) +
+      ". " + pct(sim.probDown) + " lost money; median outcome " + money(sim.median, true) + ".");
+  }
+
+  /* ---------- wiring ---------- */
+  function clearPresets(){
+    document.querySelectorAll(".preset").forEach(function(btn){
+      btn.setAttribute("aria-pressed", "false");
+    });
+  }
+  function syncTriggerButtons(){
+    $("triggerLose").setAttribute("aria-pressed", state.trigger === "lose" ? "true" : "false");
+    $("triggerWin").setAttribute("aria-pressed", state.trigger === "win" ? "true" : "false");
+  }
+  function syncInputs(){
+    $("stake").value = state.stake;
+    $("odds1").value = state.odds1;
+    $("bonus").value = state.bonus;
+    $("odds2").value = state.odds2;
+    syncTriggerButtons();
+  }
+
+  document.querySelectorAll(".preset").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var p = PRESETS[btn.getAttribute("data-preset")];
+      state.stake = p.stake; state.odds1 = p.odds1;
+      state.bonus = p.bonus; state.odds2 = p.odds2;
+      state.trigger = p.trigger;
+      clearPresets();
+      btn.setAttribute("aria-pressed", "true");
+      syncInputs();
+      render();
+    });
+  });
+
+  function bindMoney(id, key, min){
+    $(id).addEventListener("input", function(e){
+      var v = parseFloat(e.target.value);
+      if (!isFinite(v) || v < min) return;
+      state[key] = Math.min(v, 100000);
+      clearPresets();
+      render();
+    });
+  }
+  function bindOdds(id, key, hintId, defaultHint){
+    $(id).addEventListener("input", function(e){
+      var v = parseInt(e.target.value, 10);
+      var hint = $(hintId);
+      if (!validOdds(v)){
+        hint.textContent = "American odds are −100 or lower, or +100 or higher (e.g. −110, +150).";
+        hint.classList.add("error");
+        return;
+      }
+      hint.textContent = defaultHint;
+      hint.classList.remove("error");
+      state[key] = v;
+      clearPresets();
+      render();
+    });
+  }
+  bindMoney("stake", "stake", 1);
+  bindMoney("bonus", "bonus", 0);
+  bindOdds("odds1", "odds1", "odds1Hint", "−110 means risk $110 to profit $100. Most standard bets are priced near here.");
+  bindOdds("odds2", "odds2", "odds2Hint", "When a bonus bet wins, only the profit is paid. The stake vanishes either way.");
+
+  $("triggerLose").addEventListener("click", function(){
+    state.trigger = "lose"; clearPresets(); syncTriggerButtons(); render();
+  });
+  $("triggerWin").addEventListener("click", function(){
+    state.trigger = "win"; clearPresets(); syncTriggerButtons(); render();
+  });
+  $("vig").addEventListener("input", function(e){
+    state.vig = parseFloat(e.target.value);
+    render();
+  });
+  $("keepPlaying").addEventListener("input", function(e){
+    state.keep = parseInt(e.target.value, 10);
+    render();
+  });
+  $("rerun").addEventListener("click", function(){
+    state.seed = (state.seed * 1103515245 + 12345) % 2147483648;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
